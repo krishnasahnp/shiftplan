@@ -124,47 +124,64 @@ export function RosterGrid({
     }
 
     const datesToApply =
-      applyScope === 'single'
-        ? [targetDate]
-        : days.map((d) => format(d, 'yyyy-MM-dd'));
+      applyScope === 'every_day' || applyScope === 'week'
+        ? days.map((d) => format(d, 'yyyy-MM-dd'))
+        : [targetDate];
+    const membersToApply =
+      applyScope === 'day_all' ? members : [targetMember];
 
     const nowIso = new Date().toISOString();
-    for (const dStr of datesToApply) {
-      const startAt = `${dStr}T${startTime}:00.000Z`;
-      const endDateStr =
-        endTime <= startTime ? format(addDays(new Date(dStr), 1), 'yyyy-MM-dd') : dStr;
-      const endAt = `${endDateStr}T${endTime}:00.000Z`;
+    for (const mTarget of membersToApply) {
+      for (const dStr of datesToApply) {
+        const startAt = `${dStr}T${startTime}:00.000Z`;
+        const endDateStr =
+          endTime <= startTime ? format(addDays(new Date(dStr), 1), 'yyyy-MM-dd') : dStr;
+        const endAt = `${endDateStr}T${endTime}:00.000Z`;
 
-      if (editingShift && dStr === targetDate) {
-        const updated = {
-          start_at: startAt,
-          end_at: endAt,
-          break_minutes: brk,
-          source: 'override' as const,
-          note: note || null,
-          updated_at: nowIso,
-        };
-        await db.shifts.update(editingShift.id, updated);
-        void enqueueOp('shift.upsert', { ...editingShift, ...updated });
-      } else {
-        const newShift = {
-          id: crypto.randomUUID(),
-          org_id: orgId,
-          workplace_id: workplace.id,
-          user_id: targetMember.id,
-          template_id: null,
-          shift_date: dStr,
-          start_at: startAt,
-          end_at: endAt,
-          break_minutes: brk,
-          source: (applyScope === 'single' ? 'override' : 'template') as 'override' | 'template',
-          status: 'scheduled' as const,
-          roster_track: activeTrack,
-          note: note || null,
-          updated_at: nowIso,
-        };
-        await db.shifts.put(newShift);
-        void enqueueOp('shift.upsert', newShift);
+        const existingForTarget =
+          applyScope === 'day_all'
+            ? trackShifts.find(
+                (s) =>
+                  s.user_id === mTarget.id &&
+                  s.workplace_id === workplace.id &&
+                  s.shift_date === dStr &&
+                  s.status !== 'cancelled',
+              )
+            : editingShift && dStr === targetDate
+              ? editingShift
+              : undefined;
+
+        if (existingForTarget) {
+          const updated = {
+            start_at: startAt,
+            end_at: endAt,
+            break_minutes: brk,
+            source: 'override' as const,
+            note: note || null,
+            updated_at: nowIso,
+          };
+          await db.shifts.update(existingForTarget.id, updated);
+          void enqueueOp('shift.upsert', { ...existingForTarget, ...updated });
+        } else {
+          const newShift = {
+            id: crypto.randomUUID(),
+            org_id: orgId,
+            workplace_id: workplace.id,
+            user_id: mTarget.id,
+            template_id: null,
+            shift_date: dStr,
+            start_at: startAt,
+            end_at: endAt,
+            break_minutes: brk,
+            source: (applyScope === 'single' ? 'override' : 'template') as 'override' | 'template',
+            status: 'scheduled' as const,
+            roster_track: activeTrack,
+            note: note || null,
+            updated_at: nowIso,
+          };
+          await db.shifts.put(newShift);
+          void enqueueOp('shift.upsert', newShift);
+        }
       }
     }
 
@@ -757,8 +774,9 @@ export function RosterGrid({
                 value={applyScope}
                 onChange={setApplyScope}
                 options={[
-                  { value: 'single', label: 'This day only' },
-                  { value: 'every_day', label: 'Every day (week)' },
+                  { value: 'single', label: 'This day' },
+                  { value: 'every_day', label: 'Whole week' },
+                  { value: 'day_all', label: 'Whole team (day)' },
                 ]}
               />
             </div>

@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   const d = parsed.data;
   const nowIso = new Date().toISOString();
 
-  if (isAdminConfigured() && !session.isDemo) {
+  if (isAdminConfigured()) {
     const admin = supabaseAdmin();
     const { data, error } = await admin
       .from('attendance')

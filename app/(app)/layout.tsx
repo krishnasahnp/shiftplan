@@ -5,7 +5,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/db/dexie';
 import { seedDemoDatabaseIfEmpty } from '@/lib/db/seed-demo';
 import { useClientSession } from '@/lib/auth/use-session';
-import { syncAll } from '@/lib/sync/engine';
+import { syncAll, pullDeltas } from '@/lib/sync/engine';
+import { isSupabaseConfigured, supabaseBrowser } from '@/lib/supabase/client';
 import { registerWebPush } from '@/lib/push/client';
 import { playAlertSound } from '@/lib/sound';
 import { toast } from 'sonner';
@@ -89,9 +90,34 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     window.addEventListener('online', onOnline);
     document.addEventListener('visibilitychange', onVis);
     void syncAll();
+
+    // Instant cross-device sync: 6s foreground poll + Supabase Realtime listener
+    const interval = setInterval(() => {
+      if (navigator.onLine && document.visibilityState === 'visible') {
+        void syncAll();
+      }
+    }, 6000);
+
+    let channel: ReturnType<ReturnType<typeof supabaseBrowser>['channel']> | null = null;
+    if (isSupabaseConfigured()) {
+      try {
+        const sb = supabaseBrowser();
+        channel = sb
+          .channel('shiftplan-org-sync')
+          .on('postgres_changes', { event: '*', schema: 'public' }, () => {
+            void pullDeltas();
+          })
+          .subscribe();
+      } catch {
+        // ignore realtime fallback
+      }
+    }
+
     return () => {
       window.removeEventListener('online', onOnline);
       document.removeEventListener('visibilitychange', onVis);
+      clearInterval(interval);
+      if (channel) void channel.unsubscribe();
     };
   }, [session]);
 

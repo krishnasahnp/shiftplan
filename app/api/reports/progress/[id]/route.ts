@@ -27,7 +27,7 @@ export async function GET(
     });
   }
 
-  if (isAdminConfigured() && !session.isDemo) {
+  if (isAdminConfigured()) {
     const admin = supabaseAdmin();
     const { data } = await admin
       .from('report_exports')

@@ -50,7 +50,7 @@ export async function POST(req: Request) {
   const isImmediate = !d.scheduledAt || new Date(d.scheduledAt).getTime() <= Date.now();
   const nowIso = new Date().toISOString();
 
-  if (isAdminConfigured() && !session.isDemo) {
+  if (isAdminConfigured()) {
     const admin = supabaseAdmin();
     const { data: notif, error } = await admin
       .from('notifications')

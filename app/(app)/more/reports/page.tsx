@@ -8,6 +8,7 @@ import { db } from '@/lib/db/dexie';
 import { useClientSession } from '@/lib/auth/use-session';
 import { formatHM, shiftDurationMinutes, toDecimalHours } from '@/lib/time';
 import { pickRate } from '@/lib/pay';
+import { mergeAttendanceAndRosterHours } from '@/lib/roster-hours';
 import { AppHeader } from '@/components/app/AppHeader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -108,17 +109,14 @@ export default function ReportsPage() {
               status: s.roster_track === 'team' ? 'team-roster' : s.status,
             };
           })
-      : attendance
-          .filter((a) => {
-            const d = a.check_in_at.slice(0, 10);
-            return matchesWorkplace(a.workplace_id) && d >= dateFrom && d <= dateTo;
-          })
+      : mergeAttendanceAndRosterHours(attendance, shifts, dateFrom, dateTo)
+          .filter((a) => matchesWorkplace(a.workplace_id))
           .sort((a, b) => a.check_in_at.localeCompare(b.check_in_at))
           .map((a) => {
             const wp = workplaces.find((w) => w.id === a.workplace_id);
             const member = profiles.find((p) => p.id === a.user_id);
-            const mins = a.worked_minutes ?? 0;
-            const d = a.check_in_at.slice(0, 10);
+            const mins = a.worked_minutes;
+            const d = a.date;
             const pr = pickRate(
               payRates
                 .filter((r) => r.user_id === a.user_id)

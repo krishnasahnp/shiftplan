@@ -48,6 +48,12 @@ export default function CheckInPage() {
   const [submitting, setSubmitting] = React.useState(false);
   const [outsideOpen, setOutsideOpen] = React.useState(false);
   const [cameraOpen, setCameraOpen] = React.useState(false);
+  const [elapsedTick, setElapsedTick] = React.useState(() => Date.now());
+
+  React.useEffect(() => {
+    const t = setInterval(() => setElapsedTick(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
 
   React.useEffect(() => {
     if (!selectedWpId && workplaces.length > 0) {
@@ -267,6 +273,26 @@ export default function CheckInPage() {
       </div>
 
       <div className="space-y-4">
+        {openRecord ? (
+          <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 text-center">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              Recording Shift Time
+            </p>
+            <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-foreground">
+              {(() => {
+                const sec = Math.max(
+                  0,
+                  Math.floor((elapsedTick - new Date(openRecord.check_in_at).getTime()) / 1000),
+                );
+                const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+                const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+                const s = String(sec % 60).padStart(2, '0');
+                return `${h}:${m}:${s}`;
+              })()}
+            </p>
+          </div>
+        ) : null}
+
         {!openRecord && workplaces.length > 0 ? (
           <SelectField
             value={wp?.id ?? ''}

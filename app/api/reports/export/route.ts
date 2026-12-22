@@ -126,7 +126,7 @@ export async function POST(req: Request) {
     createdAt: nowIso,
   });
 
-  if (isAdminConfigured() && !session.isDemo) {
+  if (isAdminConfigured()) {
     try {
       const admin = supabaseAdmin();
       await admin.from('report_exports').insert({

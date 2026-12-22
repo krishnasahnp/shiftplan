@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid push token' }, { status: 400 });
   }
 
-  if (isAdminConfigured() && !session.isDemo) {
+  if (isAdminConfigured()) {
     const admin = supabaseAdmin();
     await admin.from('push_tokens').upsert(
       {

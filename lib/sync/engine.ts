@@ -77,6 +77,9 @@ export async function flushOutbox(): Promise<void> {
       .getState()
       .setSyncStatus(errors > 0 ? 'error' : remaining > 0 ? 'pending' : 'synced', remaining);
     useUiStore.getState().setLastSyncedAt(new Date().toISOString());
+    if (remaining === 0) {
+      void pullDeltas();
+    }
   } catch (err) {
     console.warn('Outbox flush deferred:', err);
     const remaining = await db.outbox.where('status').equals('pending').count();
