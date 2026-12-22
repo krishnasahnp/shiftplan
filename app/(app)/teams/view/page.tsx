@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import { Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { format, addDays } from 'date-fns';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -15,6 +15,7 @@ import {
   CalendarPlus,
   Ban,
   CheckCircle2,
+  Eye,
   PoundSterling,
   AlertTriangle,
   Receipt,
@@ -55,6 +56,7 @@ import {
 } from '@/components/ui/drawer';
 
 function MemberDetailInner() {
+  const router = useRouter();
   const params = useSearchParams();
   const id = params.get('id') || '';
   const { session } = useClientSession();
@@ -145,6 +147,44 @@ function MemberDetailInner() {
     });
     setShareOpen(true);
     toast.success('New temporary PIN generated');
+  };
+
+  const handleImpersonate = async () => {
+    if (!isSupervisor || !session || member.role === 'supervisor') return;
+    const res = await fetch('/api/auth/impersonate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'start',
+        targetUserId: member.id,
+        targetRole: member.role,
+        targetFullName: member.full_name,
+        targetPhone: member.phone_e164,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      toast.error(data.error || 'Could not impersonate user');
+      return;
+    }
+    const existingSup = localStorage.getItem('shiftpilot_impersonator') || localStorage.getItem('shiftpilot_session');
+    if (existingSup) {
+      localStorage.setItem('shiftpilot_impersonator', existingSup);
+    }
+    localStorage.setItem(
+      'shiftpilot_session',
+      JSON.stringify({
+        userId: data.userId,
+        orgId: data.orgId,
+        role: data.role,
+        fullName: data.fullName,
+        phone: data.phone,
+        mustChangePin: false,
+      }),
+    );
+    window.dispatchEvent(new CustomEvent('sp-impersonation-changed'));
+    toast.success(`Now viewing as ${member.full_name}`);
+    router.replace('/dashboard');
   };
 
   const handleToggleSuspend = async () => {
@@ -393,6 +433,12 @@ function MemberDetailInner() {
           ) : null}
           {isSupervisor ? (
             <>
+              {member.role !== 'supervisor' ? (
+                <Button variant="soft" size="sm" onClick={() => void handleImpersonate()}>
+                  <Eye className="h-3.5 w-3.5" />
+                  Impersonate
+                </Button>
+              ) : null}
               <Button variant="outline" size="sm" onClick={handleResetPin}>
                 <KeyRound className="h-3.5 w-3.5" />
                 Reset PIN

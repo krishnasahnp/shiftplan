@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { isAdminConfigured, supabaseAdmin } from '@/lib/supabase/admin';
 import { getServerSession } from '@/lib/auth/session';
 import { generateRandomPin, hashPin } from '@/lib/auth/pin';
+import { updateDemoUserPin } from '@/lib/auth/demo-store';
 
 export const runtime = 'nodejs';
 
@@ -17,7 +18,9 @@ export async function POST(
   const { id } = await context.params;
   const pinPlain = generateRandomPin();
 
-  if (isAdminConfigured() && !session.isDemo) {
+  updateDemoUserPin(id, pinPlain);
+
+  if (isAdminConfigured()) {
     const admin = supabaseAdmin();
     const pinHash = await hashPin(pinPlain);
     await admin
@@ -30,14 +33,16 @@ export async function POST(
         changed_at: new Date().toISOString(),
       })
       .eq('user_id', id);
-    await admin.from('profiles').update({ must_change_pin: true }).eq('id', id);
-    await admin.from('audit_log').insert({
-      org_id: session.orgId,
-      actor_id: session.userId,
-      action: 'pin.reset',
-      entity: 'profiles',
-      entity_id: id,
-    });
+    await admin.from('profiles').update({ must_change_pin: false }).eq('id', id);
+    if (!session.isDemo) {
+      await admin.from('audit_log').insert({
+        org_id: session.orgId,
+        actor_id: session.userId,
+        action: 'pin.reset',
+        entity: 'profiles',
+        entity_id: id,
+      });
+    }
   }
 
   return NextResponse.json({ userId: id, pinPlain });

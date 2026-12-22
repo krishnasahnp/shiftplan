@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { isAdminConfigured, supabaseAdmin } from '@/lib/supabase/admin';
 import { supabaseServer } from '@/lib/supabase/server';
 import { dummyVerifyPin, normalisePhoneE164, syntheticEmail, verifyPin } from '@/lib/auth/pin';
+import { findDemoUserByPhone } from '@/lib/auth/demo-store';
 import { assertLoginRateLimit, clientIp } from '@/lib/auth/ratelimit';
 
 export const runtime = 'nodejs';
@@ -90,7 +91,7 @@ export async function POST(req: Request) {
         : row?.pin_credentials;
 
       if (!row || !row.is_active || !cred) {
-        const demoMatch = DEMO_ACCOUNTS[e164];
+        const demoMatch = DEMO_ACCOUNTS[e164] ?? findDemoUserByPhone(e164);
         if (!row && demoMatch && demoMatch.pin === parsed.data.pin) {
           const res = NextResponse.json({
             userId: demoMatch.id,
@@ -210,7 +211,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const account = DEMO_ACCOUNTS[e164];
+    const account = DEMO_ACCOUNTS[e164] ?? findDemoUserByPhone(e164);
     if (!account || account.pin !== parsed.data.pin) {
       await dummyVerifyPin(parsed.data.pin);
       const nextAttempts = demoState.attempts + 1;

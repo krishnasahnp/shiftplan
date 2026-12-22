@@ -15,6 +15,7 @@ import { InstallPrompt } from '@/components/app/InstallPrompt';
 import { NotificationPrompt } from '@/components/app/NotificationPrompt';
 import { AppSidebar } from '@/components/app/AppSidebar';
 import { CommandSearch } from '@/components/app/CommandSearch';
+import { ImpersonationBanner } from '@/components/app/ImpersonationBanner';
 import { LoadingSkeleton } from '@/components/app/LoadingSkeleton';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -111,6 +112,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="relative flex flex-1 min-h-0 w-full overflow-hidden bg-background">
       <AppSidebar role={session.role} fullName={session.fullName} unreadCount={unreadCount} />
       <div className="relative flex flex-1 flex-col min-w-0 overflow-hidden">
+        <ImpersonationBanner />
         <InstallPrompt triggerOnMount />
         <NotificationPrompt />
         <OfflineBanner />
