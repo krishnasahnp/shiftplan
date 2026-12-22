@@ -18,6 +18,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p)) || pathname === '/';
+  if (isPublic || request.cookies.get('shiftpilot_demo_session')) {
+    return NextResponse.next();
+  }
+
   if (
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
     !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
@@ -47,16 +52,11 @@ export async function proxy(request: NextRequest) {
   );
 
   const { data } = await supabase.auth.getClaims();
-  const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p)) || pathname === '/';
 
-  if (!data?.claims && !isPublic) {
-    // Allow local demo session cookie fallback if present
-    const demoCookie = request.cookies.get('shiftpilot_demo_session');
-    if (!demoCookie) {
-      const url = request.nextUrl.clone();
-      url.pathname = '/login';
-      return NextResponse.redirect(url);
-    }
+  if (!data?.claims) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/login';
+    return NextResponse.redirect(url);
   }
 
   return response;
