@@ -41,18 +41,6 @@ export default function PayrollPage() {
   const [adjAmount, setAdjAmount] = React.useState('0');
   const [adjReason, setAdjReason] = React.useState('');
 
-  if (!session || session.role !== 'supervisor') {
-    return (
-      <div>
-        <AppHeader title="Payroll" backHref="/more" />
-        <div className="p-6 text-center space-y-2">
-          <Lock className="mx-auto h-8 w-8 text-muted-foreground" />
-          <p className="text-sm font-bold">Supervisor access only</p>
-        </div>
-      </div>
-    );
-  }
-
   const allMembers = profiles.filter((p) => p.role === 'team_member');
 
   const targetMembers = React.useMemo(() => {
@@ -70,6 +58,18 @@ export default function PayrollPage() {
     }
     return allMembers;
   }, [scope, scopeId, allMembers, groups, wpLinks]);
+
+  if (!session || session.role !== 'supervisor') {
+    return (
+      <div>
+        <AppHeader title="Payroll" backHref="/more" />
+        <div className="p-6 text-center space-y-2">
+          <Lock className="mx-auto h-8 w-8 text-muted-foreground" />
+          <p className="text-sm font-bold">Supervisor access only</p>
+        </div>
+      </div>
+    );
+  }
 
   const targetIds = new Set(targetMembers.map((m) => m.id));
   const activeRun = payRuns[0];

@@ -41,6 +41,8 @@ export async function GET(req: Request) {
     { data: billing_rates },
     { data: pay_runs },
     { data: pay_items },
+    { data: payment_requests },
+    { data: report_exports },
   ] = await Promise.all([
     admin.from('workplaces').select('*').eq('org_id', session.orgId).gt('updated_at', since).limit(500),
     admin.from('profiles').select('*').eq('org_id', session.orgId).gt('updated_at', since).limit(500),
@@ -68,6 +70,12 @@ export async function GET(req: Request) {
       : isMember
         ? admin.from('pay_items').select('*').eq('user_id', session.userId).gt('updated_at', since).limit(500)
         : Promise.resolve({ data: [] }),
+    isSupervisor
+      ? admin.from('payment_requests').select('*').eq('org_id', session.orgId).gt('created_at', since).limit(500)
+      : isMember
+        ? admin.from('payment_requests').select('*').eq('user_id', session.userId).gt('created_at', since).limit(200)
+        : Promise.resolve({ data: [] }),
+    admin.from('report_exports').select('*').eq('org_id', session.orgId).gt('created_at', since).limit(200),
   ]);
 
   return NextResponse.json({
@@ -95,6 +103,8 @@ export async function GET(req: Request) {
       billing_rates: billing_rates ?? [],
       pay_runs: pay_runs ?? [],
       pay_items: pay_items ?? [],
+      payment_requests: payment_requests ?? [],
+      report_exports: report_exports ?? [],
     },
   });
 }

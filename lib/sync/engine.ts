@@ -121,6 +121,8 @@ export async function pullDeltas(): Promise<void> {
       if (t.billing_rates?.length) await db.billing_rates.bulkPut(t.billing_rates as never[]);
       if (t.pay_runs?.length) await db.pay_runs.bulkPut(t.pay_runs as never[]);
       if (t.pay_items?.length) await db.pay_items.bulkPut(t.pay_items as never[]);
+      if (t.payment_requests?.length) await db.payment_requests.bulkPut(t.payment_requests as never[]);
+      if (t.report_exports?.length) await db.report_exports.bulkPut(t.report_exports as never[]);
     }
 
     await db.meta.put({ key: 'lastPullAt', value: data.serverTime });

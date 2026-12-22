@@ -259,6 +259,7 @@ function MemberDetailInner() {
         workplace_id: wid,
         user_id: member.id,
       });
+      void enqueueOp('workplace_member.upsert', { workplace_id: wid, user_id: member.id });
     }
     setAssignOpen(false);
     toast.success('Workplace assignments updated');
@@ -269,7 +270,7 @@ function MemberDetailInner() {
     if (!wid) return;
     const dStr = format(shiftDate, 'yyyy-MM-dd');
     const endDStr = shiftEnd <= shiftStart ? format(addDays(shiftDate, 1), 'yyyy-MM-dd') : dStr;
-    await db.shifts.put({
+    const newShift = {
       id: crypto.randomUUID(),
       org_id: member.org_id,
       workplace_id: wid,
@@ -279,11 +280,14 @@ function MemberDetailInner() {
       start_at: `${dStr}T${shiftStart}:00.000Z`,
       end_at: `${endDStr}T${shiftEnd}:00.000Z`,
       break_minutes: 30,
-      source: 'manual',
-      status: 'scheduled',
+      source: 'manual' as const,
+      status: 'scheduled' as const,
+      roster_track: 'manager' as const,
       note: shiftNote.trim() || null,
       updated_at: new Date().toISOString(),
-    });
+    };
+    await db.shifts.put(newShift);
+    void enqueueOp('shift.upsert', newShift);
     setShiftOpen(false);
     setShiftNote('');
     toast.success('Shift added to roster');
@@ -348,15 +352,18 @@ function MemberDetailInner() {
   const handleSettleAllPayments = async () => {
     const nowIso = new Date().toISOString();
     for (const item of unpaidItems) {
-      await db.pay_items.update(item.id, {
-        status: 'paid',
+      const patch = {
+        status: 'paid' as const,
         paid_at: nowIso,
         payment_method: 'Bank transfer',
         payment_ref: `SETTLE-${nowIso.slice(0, 10)}`,
-      });
+      };
+      await db.pay_items.update(item.id, patch);
+      void enqueueOp('pay_item.upsert', { ...item, ...patch });
     }
     for (const req of pendingReqs) {
       await db.payment_requests.update(req.id, { status: 'paid' });
+      void enqueueOp('payment_request.upsert', { ...req, status: 'paid' });
     }
     toast.success(`Settled all payments for ${member.full_name}`);
   };

@@ -27,7 +27,7 @@ function LoginInner() {
   const [shakeKey, setShakeKey] = React.useState(0);
   const [loading, setLoading] = React.useState(false);
   const [lockedUntil, setLockedUntil] = React.useState<number | null>(null);
-  const [now, setNow] = React.useState(Date.now());
+  const [now, setNow] = React.useState(() => Date.now());
   const [forgotOpen, setForgotOpen] = React.useState(false);
 
   React.useEffect(() => {

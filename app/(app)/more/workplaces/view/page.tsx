@@ -440,12 +440,14 @@ function WorkplaceDetailInner() {
                 const settleWp = async () => {
                   const nowIso = new Date().toISOString();
                   for (const item of wpPayItems.filter((i) => i.status !== 'paid')) {
-                    await db.pay_items.update(item.id, {
-                      status: 'paid',
+                    const patch = {
+                      status: 'paid' as const,
                       paid_at: nowIso,
                       payment_method: 'Bank transfer',
                       payment_ref: `WP-${nowIso.slice(0, 10)}`,
-                    });
+                    };
+                    await db.pay_items.update(item.id, patch);
+                    void enqueueOp('pay_item.upsert', { ...item, ...patch });
                   }
                   toast.success(`Settled all payments for ${workplace.name}`);
                 };

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { db } from '@/lib/db/dexie';
+import { enqueueOp } from '@/lib/sync/engine';
 import { useClientSession } from '@/lib/auth/use-session';
 import { formatHM } from '@/lib/time';
 import { AppHeader } from '@/components/app/AppHeader';
@@ -116,12 +117,14 @@ function GroupDetailInner() {
   const handleSettleGroup = async () => {
     const nowIso = new Date().toISOString();
     for (const item of groupPayItems.filter((i) => i.status !== 'paid')) {
-      await db.pay_items.update(item.id, {
-        status: 'paid',
+      const patch = {
+        status: 'paid' as const,
         paid_at: nowIso,
         payment_method: 'Bank transfer',
         payment_ref: `GRP-${nowIso.slice(0, 10)}`,
-      });
+      };
+      await db.pay_items.update(item.id, patch);
+      void enqueueOp('pay_item.upsert', { ...item, ...patch });
     }
     toast.success(`Settled all group payments for ${group.name}`);
   };

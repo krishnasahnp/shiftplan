@@ -30,6 +30,7 @@ export async function POST() {
       'member_details',
       'pay_items',
       'pay_runs',
+      'payment_requests',
       'workplaces',
       'audit_log',
     ];

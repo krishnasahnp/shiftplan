@@ -213,7 +213,7 @@ export function RosterGrid({
           (x) => x.user_id === s.user_id && x.workplace_id === workplace.id && x.shift_date === nextDate,
         );
         if (!exists) {
-          await db.shifts.put({
+          const copiedShift = {
             id: crypto.randomUUID(),
             org_id: orgId,
             workplace_id: workplace.id,
@@ -223,12 +223,14 @@ export function RosterGrid({
             start_at: `${nextDate}T${s.start_at.slice(11)}`,
             end_at: `${nextDate}T${s.end_at.slice(11)}`,
             break_minutes: s.break_minutes,
-            source: 'template',
-            status: 'scheduled',
+            source: 'template' as const,
+            status: 'scheduled' as const,
             roster_track: activeTrack,
             note: s.note,
             updated_at: nowIso,
-          });
+          };
+          await db.shifts.put(copiedShift);
+          void enqueueOp('shift.upsert', copiedShift);
           copied += 1;
         }
       }
@@ -261,6 +263,7 @@ export function RosterGrid({
     );
     for (const old of existingTeam) {
       await db.shifts.delete(old.id);
+      void enqueueOp('shift.delete', { id: old.id });
     }
     const nowIso = new Date().toISOString();
     for (const s of managerShifts) {
