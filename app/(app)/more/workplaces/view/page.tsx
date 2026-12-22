@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { db } from '@/lib/db/dexie';
+import { enqueueOp } from '@/lib/sync/engine';
 import { formatHM } from '@/lib/time';
 import { useClientSession } from '@/lib/auth/use-session';
 import { AppHeader } from '@/components/app/AppHeader';
@@ -120,6 +121,7 @@ function WorkplaceDetailInner() {
       workplace_id: workplace.id,
       user_id: userId,
     });
+    void enqueueOp('workplace_member.upsert', { workplace_id: workplace.id, user_id: userId });
     toast.success(`${name} added to ${workplace.name}`);
   };
 

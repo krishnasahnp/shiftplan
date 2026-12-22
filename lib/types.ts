@@ -274,7 +274,13 @@ export interface OutboxOp {
     | 'task.create'
     | 'notification.read'
     | 'notification.ack'
-    | 'notification.send';
+    | 'notification.send'
+    | 'workplace.upsert'
+    | 'group.upsert'
+    | 'shift.upsert'
+    | 'shift.delete'
+    | 'task.upsert'
+    | 'workplace_member.upsert';
   payload: Record<string, unknown>;
   created_at: string;
   attempts: number;

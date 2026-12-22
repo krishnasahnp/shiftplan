@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { db } from '@/lib/db/dexie';
+import { enqueueOp } from '@/lib/sync/engine';
 import { formatHM, shiftDurationMinutes } from '@/lib/time';
 import type { Profile, Shift, UserRole, Workplace } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -135,16 +136,18 @@ export function RosterGrid({
       const endAt = `${endDateStr}T${endTime}:00.000Z`;
 
       if (editingShift && dStr === targetDate) {
-        await db.shifts.update(editingShift.id, {
+        const updated = {
           start_at: startAt,
           end_at: endAt,
           break_minutes: brk,
-          source: 'override',
+          source: 'override' as const,
           note: note || null,
           updated_at: nowIso,
-        });
+        };
+        await db.shifts.update(editingShift.id, updated);
+        void enqueueOp('shift.upsert', { ...editingShift, ...updated });
       } else {
-        await db.shifts.put({
+        const newShift = {
           id: crypto.randomUUID(),
           org_id: orgId,
           workplace_id: workplace.id,
@@ -154,12 +157,14 @@ export function RosterGrid({
           start_at: startAt,
           end_at: endAt,
           break_minutes: brk,
-          source: applyScope === 'single' ? 'override' : 'template',
-          status: 'scheduled',
+          source: (applyScope === 'single' ? 'override' : 'template') as 'override' | 'template',
+          status: 'scheduled' as const,
           roster_track: activeTrack,
           note: note || null,
           updated_at: nowIso,
-        });
+        };
+        await db.shifts.put(newShift);
+        void enqueueOp('shift.upsert', newShift);
       }
     }
 
@@ -170,6 +175,7 @@ export function RosterGrid({
   const handleDeleteShift = async () => {
     if (!editingShift) return;
     await db.shifts.delete(editingShift.id);
+    void enqueueOp('shift.delete', { id: editingShift.id });
     setEditorOpen(false);
     toast.success('Shift removed');
   };
@@ -241,12 +247,14 @@ export function RosterGrid({
     }
     const nowIso = new Date().toISOString();
     for (const s of managerShifts) {
-      await db.shifts.put({
+      const copiedShift = {
         ...s,
         id: crypto.randomUUID(),
-        roster_track: 'team',
+        roster_track: 'team' as const,
         updated_at: nowIso,
-      });
+      };
+      await db.shifts.put(copiedShift);
+      void enqueueOp('shift.upsert', copiedShift);
     }
     setRosterTrack('team');
     toast.success(`Copied ${managerShifts.length} shifts to Team Roster — adjust timings freely`);

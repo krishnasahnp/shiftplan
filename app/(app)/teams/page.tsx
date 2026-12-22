@@ -15,6 +15,7 @@ import {
 import { toast } from 'sonner';
 import { playAlertSound } from '@/lib/sound';
 import { db } from '@/lib/db/dexie';
+import { enqueueOp } from '@/lib/sync/engine';
 import { useClientSession } from '@/lib/auth/use-session';
 import { AppHeader } from '@/components/app/AppHeader';
 import { Input } from '@/components/ui/input';
@@ -184,7 +185,7 @@ export default function TeamsPage() {
       toast.error('Enter a group name');
       return;
     }
-    await db.groups.put({
+    const grpPayload = {
       id: crypto.randomUUID(),
       org_id: session!.orgId,
       workplace_id: null,
@@ -192,6 +193,15 @@ export default function TeamsPage() {
       color: '#004aad',
       member_ids: groupMembers,
       updated_at: new Date().toISOString(),
+    };
+    await db.groups.put(grpPayload);
+    void enqueueOp('group.upsert', {
+      id: grpPayload.id,
+      org_id: grpPayload.org_id,
+      workplace_id: grpPayload.workplace_id,
+      name: grpPayload.name,
+      color: grpPayload.color,
+      updated_at: grpPayload.updated_at,
     });
     setGroupOpen(false);
     setGroupName('');

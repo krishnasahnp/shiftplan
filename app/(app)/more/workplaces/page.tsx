@@ -5,6 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Building2, MapPin, Plus, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { db } from '@/lib/db/dexie';
+import { enqueueOp } from '@/lib/sync/engine';
 import { useClientSession } from '@/lib/auth/use-session';
 import { AppHeader } from '@/components/app/AppHeader';
 import { Button } from '@/components/ui/button';
@@ -58,7 +59,7 @@ export default function WorkplacesPage() {
       return;
     }
     const id = crypto.randomUUID();
-    await db.workplaces.put({
+    const wpPayload = {
       id,
       org_id: session!.orgId,
       name: name.trim(),
@@ -72,7 +73,9 @@ export default function WorkplacesPage() {
       color: '#004aad',
       archived_at: null,
       updated_at: new Date().toISOString(),
-    });
+    };
+    await db.workplaces.put(wpPayload);
+    void enqueueOp('workplace.upsert', wpPayload);
 
     if (contactName.trim() && contactPhone.length >= 8) {
       const res = await fetch('/api/users', {

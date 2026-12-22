@@ -14,7 +14,7 @@ export async function GET(req: Request) {
   const since = searchParams.get('since') || '1970-01-01T00:00:00.000Z';
   const serverTime = new Date().toISOString();
 
-  if (!isAdminConfigured() || session.isDemo) {
+  if (!isAdminConfigured()) {
     return NextResponse.json({
       serverTime,
       demoMode: true,

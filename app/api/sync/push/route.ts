@@ -30,11 +30,43 @@ export async function POST(req: Request) {
 
   const results: { id: string; ok: boolean; error?: string }[] = [];
 
-  if (isAdminConfigured() && !session.isDemo) {
+  if (isAdminConfigured()) {
     const admin = supabaseAdmin();
+    await admin
+      .from('organizations')
+      .upsert({ id: session.orgId, name: 'ShiftPlan Operations' }, { onConflict: 'id' });
+
     for (const op of parsed.data.ops) {
       try {
-        if (op.type === 'task.move') {
+        if (op.type === 'workplace.upsert') {
+          const p = op.payload;
+          await admin
+            .from('workplaces')
+            .upsert({ ...p, org_id: session.orgId }, { onConflict: 'id' });
+        } else if (op.type === 'group.upsert') {
+          const p = op.payload;
+          await admin
+            .from('groups')
+            .upsert({ ...p, org_id: session.orgId }, { onConflict: 'id' });
+        } else if (op.type === 'workplace_member.upsert') {
+          const { workplace_id, user_id } = op.payload as { workplace_id: string; user_id: string };
+          await admin
+            .from('workplace_members')
+            .upsert({ workplace_id, user_id }, { onConflict: 'workplace_id,user_id' });
+        } else if (op.type === 'shift.upsert') {
+          const p = op.payload;
+          await admin
+            .from('shifts')
+            .upsert({ ...p, org_id: session.orgId }, { onConflict: 'id' });
+        } else if (op.type === 'shift.delete') {
+          const { id } = op.payload as { id: string };
+          await admin.from('shifts').delete().eq('id', id).eq('org_id', session.orgId);
+        } else if (op.type === 'task.upsert' || op.type === 'task.create') {
+          const p = op.payload;
+          await admin
+            .from('tasks')
+            .upsert({ ...p, org_id: session.orgId }, { onConflict: 'id' });
+        } else if (op.type === 'task.move') {
           const { taskId, status, position, completedAt } = op.payload as {
             taskId: string;
             status: string;

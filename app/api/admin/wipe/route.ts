@@ -10,7 +10,7 @@ export async function POST() {
     return NextResponse.json({ error: 'Forbidden: supervisor only' }, { status: 403 });
   }
 
-  if (isAdminConfigured() && !session.isDemo) {
+  if (isAdminConfigured()) {
     const admin = supabaseAdmin();
     const orgId = session.orgId;
     const tables = [

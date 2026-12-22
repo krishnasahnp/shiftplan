@@ -142,7 +142,7 @@ export function DayKanban({
     if (!title.trim() || !workplace) return;
     const id = crypto.randomUUID();
     const nowIso = new Date().toISOString();
-    await db.tasks.put({
+    const taskPayload = {
       id,
       org_id: orgId,
       workplace_id: workplace.id,
@@ -150,13 +150,14 @@ export function DayKanban({
       task_date: todayStr,
       title: title.trim(),
       description: description.trim() || null,
-      status: 'todo',
+      status: 'todo' as const,
       position: Date.now(),
       due_time: dueTime,
       completed_at: null,
       updated_at: nowIso,
-      _sync: 'pending',
-    });
+    };
+    await db.tasks.put({ ...taskPayload, _sync: 'pending' });
+    void enqueueOp('task.upsert', taskPayload);
     setOpen(false);
     setTitle('');
     setDescription('');
