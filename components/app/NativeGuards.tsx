@@ -1,5 +1,6 @@
 'use client';
 import { useEffect } from 'react';
+import { toast } from 'sonner';
 import { useUiStore } from '@/lib/stores/ui-store';
 
 function isEditable(target: EventTarget | null): boolean {
@@ -17,12 +18,34 @@ export function NativeGuards() {
   const setOnline = useUiStore((s) => s.setOnline);
 
   useEffect(() => {
+    const applyOverscroll = (online: boolean) => {
+      const val = online ? 'auto' : 'contain';
+      document.documentElement.style.overscrollBehaviorY = val;
+      document.body.style.overscrollBehaviorY = val;
+    };
+
     setOnline(navigator.onLine);
-    const onOnline = () => setOnline(true);
-    const onOffline = () => setOnline(false);
+    applyOverscroll(navigator.onLine);
+
+    const onOnline = () => {
+      setOnline(true);
+      applyOverscroll(true);
+    };
+    const onOffline = () => {
+      setOnline(false);
+      applyOverscroll(false);
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!navigator.onLine && (e.key === 'F5' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'r'))) {
+        e.preventDefault();
+        toast.warning('No internet connection — refresh disabled');
+      }
+    };
 
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
+    window.addEventListener('keydown', onKeyDown);
 
     const prevent = (e: Event) => e.preventDefault();
     const onContext = (e: Event) => {
@@ -54,6 +77,7 @@ export function NativeGuards() {
     return () => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
+      window.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('gesturestart', prevent);
       document.removeEventListener('gesturechange', prevent);
       document.removeEventListener('contextmenu', onContext);
