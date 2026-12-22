@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { BottomNav } from '@/components/app/BottomNav';
 import { OfflineBanner } from '@/components/app/OfflineBanner';
 import { InstallPrompt } from '@/components/app/InstallPrompt';
+import { NotificationPrompt } from '@/components/app/NotificationPrompt';
 import { LoadingSkeleton } from '@/components/app/LoadingSkeleton';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -107,6 +108,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden bg-background">
       <InstallPrompt triggerOnMount />
+      <NotificationPrompt />
       <OfflineBanner />
       <main className={`flex-1 overflow-y-auto no-scrollbar ${hideNav ? '' : 'pb-28'}`}>
         {children}
