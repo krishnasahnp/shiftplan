@@ -29,7 +29,22 @@ export function SplashOverlay() {
             <div className="absolute -right-20 bottom-1/4 h-72 w-72 rounded-full bg-indigo-400/20 blur-3xl" />
           </div>
 
-          <div aria-hidden="true" />
+          {/* Top App Icon & Brand Pill */}
+          <motion.div
+            initial={{ y: -8, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ duration: 0.25 }}
+            className="relative z-10 flex items-center gap-2.5 rounded-full bg-white/12 px-3.5 py-1.5 ring-1 ring-white/25 backdrop-blur-md"
+          >
+            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-white text-[#004aad] shadow-xs">
+              <svg viewBox="0 0 64 64" className="h-4 w-4" aria-hidden="true">
+                <circle cx="32" cy="32" r="20" fill="none" stroke="currentColor" strokeWidth="4" strokeOpacity="0.25" />
+                <path d="M32 16v16l10 6" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="32" cy="32" r="3.5" fill="currentColor" />
+              </svg>
+            </div>
+            <span className="text-xs font-bold tracking-wide text-white">ShiftPlan</span>
+          </motion.div>
 
           {/* Animated App Icon & Logo */}
           <motion.div

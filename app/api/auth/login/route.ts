@@ -90,6 +90,34 @@ export async function POST(req: Request) {
         : row?.pin_credentials;
 
       if (!row || !row.is_active || !cred) {
+        const demoMatch = DEMO_ACCOUNTS[e164];
+        if (!row && demoMatch && demoMatch.pin === parsed.data.pin) {
+          const res = NextResponse.json({
+            userId: demoMatch.id,
+            orgId: demoMatch.orgId,
+            role: demoMatch.role,
+            fullName: demoMatch.fullName,
+            phone: e164,
+            mustChangePin: demoMatch.mustChangePin,
+            demoMode: true,
+          });
+          res.cookies.set(
+            'shiftpilot_demo_session',
+            JSON.stringify({
+              userId: demoMatch.id,
+              orgId: demoMatch.orgId,
+              role: demoMatch.role,
+              fullName: demoMatch.fullName,
+            }),
+            {
+              httpOnly: true,
+              sameSite: 'lax',
+              path: '/',
+              maxAge: 60 * 60 * 24 * 30,
+            },
+          );
+          return res;
+        }
         await dummyVerifyPin(parsed.data.pin);
         await admin.from('login_attempts').insert({ phone_e164: e164, ip, success: false });
         return NextResponse.json({ error: 'Invalid phone number or PIN.' }, { status: 401 });
