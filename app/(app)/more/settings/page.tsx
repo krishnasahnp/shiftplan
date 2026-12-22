@@ -6,6 +6,7 @@ import { Bell, RefreshCw, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { db } from '@/lib/db/dexie';
 import { syncAll } from '@/lib/sync/engine';
+import { registerWebPush } from '@/lib/push/client';
 import { getDeviceTimezone } from '@/lib/time';
 import { AppHeader } from '@/components/app/AppHeader';
 import { Card, CardContent } from '@/components/ui/card';
@@ -21,13 +22,17 @@ export default function SettingsPage() {
   const pendingOps = useLiveQuery(() => db.outbox.count(), []) ?? 0;
 
   const enablePush = async () => {
-    if (!('Notification' in window)) {
+    const res = await registerWebPush();
+    if (res.ok) {
+      toast.success(
+        res.token
+          ? 'Push notifications enabled & device registered'
+          : 'Push notifications enabled',
+      );
+    } else if (res.reason === 'insecure-context') {
+      toast.error('Push notifications require HTTPS');
+    } else if (res.reason === 'unsupported') {
       toast.error('Push notifications are not supported in this browser');
-      return;
-    }
-    const perm = await Notification.requestPermission();
-    if (perm === 'granted') {
-      toast.success('Push notifications enabled');
     } else {
       toast.error('Permission denied — enable notifications in device settings');
     }

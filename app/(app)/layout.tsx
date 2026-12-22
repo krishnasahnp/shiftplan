@@ -6,6 +6,7 @@ import { db } from '@/lib/db/dexie';
 import { seedDemoDatabaseIfEmpty } from '@/lib/db/seed-demo';
 import { useClientSession } from '@/lib/auth/use-session';
 import { syncAll } from '@/lib/sync/engine';
+import { registerWebPush } from '@/lib/push/client';
 import { playAlertSound } from '@/lib/sound';
 import { toast } from 'sonner';
 import { BottomNav } from '@/components/app/BottomNav';
@@ -70,6 +71,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     if (!session) return;
+    if (
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      Notification.permission === 'granted'
+    ) {
+      void registerWebPush();
+    }
     const onOnline = () => void syncAll();
     const onVis = () => {
       if (document.visibilityState === 'visible') void syncAll();
