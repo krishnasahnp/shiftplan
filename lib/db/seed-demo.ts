@@ -2,6 +2,9 @@ import { addDays, format, subDays } from 'date-fns';
 import { db } from './dexie';
 
 export async function seedDemoDatabaseIfEmpty(orgId: string) {
+  if (typeof window !== 'undefined' && localStorage.getItem('shiftplan_wiped') === '1') {
+    return;
+  }
   const existing = await db.workplaces.count();
   if (existing > 0) return;
 

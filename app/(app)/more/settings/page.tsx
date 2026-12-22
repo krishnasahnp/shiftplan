@@ -68,6 +68,7 @@ export default function SettingsPage() {
         ...db.tables.filter((t) => t.name !== 'profiles').map((t) => t.clear()),
         db.profiles.where('id').notEqual(session.userId).delete(),
       ]);
+      localStorage.setItem('shiftplan_wiped', '1');
       if (typeof caches !== 'undefined') {
         const keys = await caches.keys();
         await Promise.all(keys.map((k) => caches.delete(k)));
