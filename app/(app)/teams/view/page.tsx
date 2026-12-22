@@ -24,6 +24,7 @@ import {
 import { toast } from 'sonner';
 import { playAlertSound } from '@/lib/sound';
 import { db } from '@/lib/db/dexie';
+import { enqueueOp } from '@/lib/sync/engine';
 import { useClientSession } from '@/lib/auth/use-session';
 import { AppHeader } from '@/components/app/AppHeader';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -189,10 +190,12 @@ function MemberDetailInner() {
 
   const handleToggleSuspend = async () => {
     const nextActive = !member.is_active;
+    const nowIso = new Date().toISOString();
     await db.profiles.update(member.id, {
       is_active: nextActive,
-      updated_at: new Date().toISOString(),
+      updated_at: nowIso,
     });
+    void enqueueOp('profile.update', { id: member.id, is_active: nextActive, updated_at: nowIso });
     toast.success(
       nextActive
         ? `${member.full_name} reactivated for login`

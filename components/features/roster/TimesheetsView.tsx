@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { db } from '@/lib/db/dexie';
+import { enqueueOp } from '@/lib/sync/engine';
 import { formatHM, toDecimalHours } from '@/lib/time';
 import type { Attendance, Profile, Workplace } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
@@ -86,11 +87,13 @@ export function TimesheetsView({ workplace, members, attendance }: TimesheetsVie
   const flaggedCount = rows.filter((a) => a.status === 'flagged').length;
 
   const updateStatus = async (id: string, status: 'approved' | 'rejected') => {
-    await db.attendance.update(id, {
+    const patch = {
       status,
       reviewed_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
-    });
+    };
+    await db.attendance.update(id, patch);
+    void enqueueOp('attendance.update', { id, ...patch });
     setSelectedAtt(null);
     toast.success(`Attendance ${status}`);
   };

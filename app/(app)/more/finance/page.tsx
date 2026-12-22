@@ -37,6 +37,7 @@ import {
 } from 'recharts';
 import { toast } from 'sonner';
 import { db } from '@/lib/db/dexie';
+import { enqueueOp } from '@/lib/sync/engine';
 import { useClientSession } from '@/lib/auth/use-session';
 import { formatHM, toDecimalHours } from '@/lib/time';
 import { pickRate } from '@/lib/pay';
@@ -286,15 +287,17 @@ export default function FinanceDashboardPage() {
       toast.error('Enter a valid amount');
       return;
     }
-    await db.payment_requests.put({
+    const reqPayload = {
       id: crypto.randomUUID(),
       org_id: session.orgId,
       user_id: session.userId,
       amount: reqAmount,
       note: reqNote.trim() || 'Payment request for completed shifts',
-      status: 'pending',
+      status: 'pending' as const,
       created_at: new Date().toISOString(),
-    });
+    };
+    await db.payment_requests.put(reqPayload);
+    void enqueueOp('payment_request.upsert', reqPayload);
     setReqOpen(false);
     setReqNote('');
     toast.success('Payment request sent to supervisor');
@@ -302,6 +305,7 @@ export default function FinanceDashboardPage() {
 
   const updateRequestStatus = async (req: PaymentRequest, status: PaymentRequest['status']) => {
     await db.payment_requests.update(req.id, { status });
+    void enqueueOp('payment_request.upsert', { ...req, status });
     toast.success(`Request marked as ${status}`);
   };
 

@@ -66,6 +66,25 @@ export async function POST(req: Request) {
           await admin
             .from('tasks')
             .upsert({ ...p, org_id: session.orgId }, { onConflict: 'id' });
+        } else if (op.type === 'task.delete') {
+          const { id } = op.payload as { id: string };
+          await admin.from('tasks').delete().eq('id', id).eq('org_id', session.orgId);
+        } else if (op.type === 'profile.update') {
+          const { id, ...rest } = op.payload as { id: string; [k: string]: unknown };
+          await admin.from('profiles').update(rest).eq('id', id).eq('org_id', session.orgId);
+        } else if (op.type === 'attendance.update') {
+          const { id, ...rest } = op.payload as { id: string; [k: string]: unknown };
+          await admin.from('attendance').update(rest).eq('id', id).eq('org_id', session.orgId);
+        } else if (op.type === 'pay_item.upsert') {
+          const p = op.payload;
+          await admin
+            .from('pay_items')
+            .upsert({ ...p, org_id: session.orgId }, { onConflict: 'id' });
+        } else if (op.type === 'payment_request.upsert') {
+          const p = op.payload;
+          await admin
+            .from('payment_requests')
+            .upsert({ ...p, org_id: session.orgId }, { onConflict: 'id' });
         } else if (op.type === 'task.move') {
           const { taskId, status, position, completedAt } = op.payload as {
             taskId: string;

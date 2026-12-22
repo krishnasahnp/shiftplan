@@ -121,11 +121,22 @@ export function DayKanban({
       updated_at: nowIso,
       _sync: 'pending',
     });
-    await enqueueOp('task.move', {
-      taskId: activeTask.id,
+    await enqueueOp('task.upsert', {
+      id: activeTask.id,
+      org_id: activeTask.org_id,
+      workplace_id: activeTask.workplace_id,
+      ...(canCreate
+        ? {
+            title: editTitle.trim() || activeTask.title,
+            description: editDesc.trim() || null,
+            assignee_id: editAssignee || null,
+            due_time: editDue || null,
+          }
+        : {}),
       status: editStatus,
       position: activeTask.position,
-      completedAt,
+      completed_at: completedAt,
+      updated_at: nowIso,
     });
     setActiveTask(null);
     toast.success('Task updated');
@@ -134,6 +145,7 @@ export function DayKanban({
   const deleteTask = async () => {
     if (!activeTask || !canCreate) return;
     await db.tasks.delete(activeTask.id);
+    await enqueueOp('task.delete', { id: activeTask.id });
     setActiveTask(null);
     toast.success('Task deleted');
   };

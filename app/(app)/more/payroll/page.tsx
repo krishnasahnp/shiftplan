@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus, CheckCircle2, Calendar, SlidersHorizontal, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { db } from '@/lib/db/dexie';
+import { enqueueOp } from '@/lib/sync/engine';
 import { useClientSession } from '@/lib/auth/use-session';
 import { formatHM } from '@/lib/time';
 import { AppHeader } from '@/components/app/AppHeader';
@@ -148,22 +149,26 @@ export default function PayrollPage() {
     if (!selectedItem) return;
     const adj = parseFloat(adjAmount) || 0;
     const net = Math.round((selectedItem.gross - selectedItem.late_deduction + adj) * 100) / 100;
-    await db.pay_items.update(selectedItem.id, {
+    const patch = {
       adjustment: adj,
       adjustment_reason: adjReason || 'Supervisor adjustment',
       net,
-    });
+    };
+    await db.pay_items.update(selectedItem.id, patch);
+    void enqueueOp('pay_item.upsert', { ...selectedItem, ...patch });
     setSelectedItem(null);
     toast.success('Pay item adjusted');
   };
 
   const markStatus = async (item: PayItem, status: 'scheduled' | 'paid') => {
-    await db.pay_items.update(item.id, {
+    const patch = {
       status,
       pay_date: status === 'scheduled' ? '2026-12-31' : item.pay_date,
       paid_at: status === 'paid' ? new Date().toISOString() : null,
       payment_method: 'Bank transfer',
-    });
+    };
+    await db.pay_items.update(item.id, patch);
+    void enqueueOp('pay_item.upsert', { ...item, ...patch });
     toast.success(`Marked as ${status}`);
   };
 

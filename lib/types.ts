@@ -280,7 +280,12 @@ export interface OutboxOp {
     | 'shift.upsert'
     | 'shift.delete'
     | 'task.upsert'
-    | 'workplace_member.upsert';
+    | 'task.delete'
+    | 'workplace_member.upsert'
+    | 'profile.update'
+    | 'attendance.update'
+    | 'pay_item.upsert'
+    | 'payment_request.upsert';
   payload: Record<string, unknown>;
   created_at: string;
   attempts: number;

@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Check, X, MapPin, Camera, CheckCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { db } from '@/lib/db/dexie';
+import { enqueueOp } from '@/lib/sync/engine';
 import { useClientSession } from '@/lib/auth/use-session';
 import { AppHeader } from '@/components/app/AppHeader';
 import { Card, CardContent } from '@/components/ui/card';
@@ -20,23 +21,27 @@ export default function AttendanceReviewPage() {
   const flagged = attendance.filter((a) => a.status === 'flagged');
 
   const reviewItem = async (id: string, status: 'approved' | 'rejected') => {
-    await db.attendance.update(id, {
+    const patch = {
       status,
       reviewed_by: session?.userId ?? null,
       reviewed_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
-    });
+    };
+    await db.attendance.update(id, patch);
+    void enqueueOp('attendance.update', { id, ...patch });
     toast.success(`Check-in ${status}`);
   };
 
   const bulkApprove = async () => {
     for (const item of flagged) {
-      await db.attendance.update(item.id, {
-        status: 'approved',
+      const patch = {
+        status: 'approved' as const,
         reviewed_by: session?.userId ?? null,
         reviewed_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-      });
+      };
+      await db.attendance.update(item.id, patch);
+      void enqueueOp('attendance.update', { id: item.id, ...patch });
     }
     toast.success(`Approved ${flagged.length} check-ins`);
   };
