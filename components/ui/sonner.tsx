@@ -14,12 +14,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
       richColors
       offset={0}
       mobileOffset={0}
-      style={{ '--width': '100%' } as React.CSSProperties}
-      className="toaster group !top-0 !left-0 !right-0 !w-full !max-w-none !transform-none"
+      style={{ '--width': 'min(100vw, 480px)' } as React.CSSProperties}
+      className="toaster group !top-0 !left-1/2 !-translate-x-1/2 !w-full !max-w-[480px]"
       toastOptions={{
         classNames: {
           toast:
-            'group toast !w-full !max-w-none rounded-none border-x-0 border-t-0 border-b border-border/80 bg-card/95 text-foreground shadow-[0_14px_40px_-10px_rgba(0,74,173,0.35)] backdrop-blur-xl px-4 py-3.5 safe-top font-sans',
+            'group toast !w-full !max-w-[480px] rounded-b-2xl rounded-t-none border-x-0 border-t-0 border-b border-border/80 bg-card/95 text-foreground shadow-[0_14px_40px_-10px_rgba(0,74,173,0.4)] backdrop-blur-xl px-4 py-3.5 safe-top font-sans',
           title: 'text-sm font-bold tracking-tight',
           description: 'text-xs text-muted-foreground font-medium',
           success:

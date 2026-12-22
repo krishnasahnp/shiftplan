@@ -45,13 +45,27 @@ export function InstallPrompt({ triggerOnMount = false }: { triggerOnMount?: boo
       ios || /Android|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua) || window.innerWidth <= 768;
     setIsMobileBrowser(mobile && !standalone);
 
+    const existing = (window as unknown as { __deferredInstallPrompt?: BeforeInstallPromptEvent })
+      .__deferredInstallPrompt;
+    if (existing) setDeferredPrompt(existing);
+
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
+      (window as unknown as { __deferredInstallPrompt?: BeforeInstallPromptEvent }).__deferredInstallPrompt =
+        e as BeforeInstallPromptEvent;
       setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onAppInstalled = () => {
+      setIsStandalone(true);
+      setDeferredPrompt(null);
     };
 
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
   }, [triggerOnMount]);
 
   if (isStandalone) return null;

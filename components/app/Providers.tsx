@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/sonner';
 import { NativeGuards } from './NativeGuards';
 import { SplashOverlay } from './SplashOverlay';
+import { playAlertSound } from '@/lib/sound';
 
 function ThemeMetaSync() {
   const { resolvedTheme } = useTheme();
@@ -30,6 +31,31 @@ function ServiceWorkerRegister() {
         // SW registration skipped or failed in unsupported env
       });
     }
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      (window as unknown as { __deferredInstallPrompt?: Event }).__deferredInstallPrompt = e;
+    };
+    const unlockAudio = () => {
+      // Resume Web Audio context on first user gesture so notification chimes work later
+      try {
+        const Ctx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (Ctx) {
+          const ctx = new Ctx();
+          if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+        }
+      } catch {
+        // ignore
+      }
+      void playAlertSound;
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('pointerdown', unlockAudio, { once: true });
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('pointerdown', unlockAudio);
+    };
   }, []);
   return null;
 }

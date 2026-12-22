@@ -136,12 +136,28 @@ export default function OnboardingPage() {
     setIsIos(ios);
     setIsIosSafari(ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua));
 
+    const existingPrompt = (window as unknown as { __deferredInstallPrompt?: BeforeInstallPromptEvent })
+      .__deferredInstallPrompt;
+    if (existingPrompt) setDeferredPrompt(existingPrompt);
+
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
+      (window as unknown as { __deferredInstallPrompt?: BeforeInstallPromptEvent }).__deferredInstallPrompt =
+        e as BeforeInstallPromptEvent;
       setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
+    const onAppInstalled = () => {
+      setIsStandalone(true);
+      setDeferredPrompt(null);
+      (window as unknown as { __deferredInstallPrompt?: BeforeInstallPromptEvent }).__deferredInstallPrompt =
+        undefined;
+    };
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
   }, [router]);
 
   // Check current browser permission states when entering setup phase
@@ -281,9 +297,11 @@ export default function OnboardingPage() {
       {/* Top bar */}
       <div className="relative z-10 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-sm font-extrabold text-[#004aad] shadow-sm">
-            SP
-          </div>
+          <img
+            src="/icon.svg"
+            alt="ShiftPlan"
+            className="h-9 w-9 rounded-xl shadow-sm ring-1 ring-white/25"
+          />
           <span className="text-lg font-bold tracking-tight text-white">ShiftPlan</span>
         </div>
 
