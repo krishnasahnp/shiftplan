@@ -56,6 +56,7 @@ export function RosterGrid({
     startOfWeek(new Date(), { weekStartsOn: 1 }),
   );
   const [viewMode, setViewMode] = React.useState<'week' | 'day'>('week');
+  const [rosterTrack, setRosterTrack] = React.useState<'manager' | 'team'>('manager');
   const [selectedDayStr, setSelectedDayStr] = React.useState(() =>
     format(new Date(), 'yyyy-MM-dd'),
   );
@@ -77,6 +78,21 @@ export function RosterGrid({
   const [exporting, setExporting] = React.useState(false);
 
   const isSupervisor = role === 'supervisor';
+  const activeTrack: 'manager' | 'team' =
+    role === 'workplace_manager'
+      ? 'manager'
+      : role === 'team_member'
+        ? 'team'
+        : rosterTrack;
+
+  const trackShifts = React.useMemo(() => {
+    const matching = shifts.filter((s) => (s.roster_track ?? 'manager') === activeTrack);
+    if (role === 'team_member' && matching.length === 0) {
+      return shifts.filter((s) => (s.roster_track ?? 'manager') === 'manager');
+    }
+    return matching;
+  }, [shifts, activeTrack, role]);
+
   const days = React.useMemo(
     () => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)),
     [weekStart],
@@ -140,6 +156,7 @@ export function RosterGrid({
           break_minutes: brk,
           source: applyScope === 'single' ? 'override' : 'template',
           status: 'scheduled',
+          roster_track: activeTrack,
           note: note || null,
           updated_at: nowIso,
         });
@@ -165,11 +182,11 @@ export function RosterGrid({
     for (let i = 0; i < 7; i++) {
       const prevDate = format(addDays(prevStart, i), 'yyyy-MM-dd');
       const nextDate = format(addDays(weekStart, i), 'yyyy-MM-dd');
-      const prevShifts = shifts.filter(
+      const prevShifts = trackShifts.filter(
         (s) => s.workplace_id === workplace.id && s.shift_date === prevDate && s.status !== 'cancelled',
       );
       for (const s of prevShifts) {
-        const exists = shifts.some(
+        const exists = trackShifts.some(
           (x) => x.user_id === s.user_id && x.workplace_id === workplace.id && x.shift_date === nextDate,
         );
         if (!exists) {
@@ -185,6 +202,7 @@ export function RosterGrid({
             break_minutes: s.break_minutes,
             source: 'template',
             status: 'scheduled',
+            roster_track: activeTrack,
             note: s.note,
             updated_at: nowIso,
           });
@@ -193,6 +211,45 @@ export function RosterGrid({
       }
     }
     toast.success(copied > 0 ? `Copied ${copied} shifts from last week` : 'No new shifts to copy');
+  };
+
+  const handleCopyManagerToTeam = async () => {
+    if (!workplace || !isSupervisor) return;
+    const fromStr = format(weekStart, 'yyyy-MM-dd');
+    const toStr = format(addDays(weekStart, 6), 'yyyy-MM-dd');
+    const managerShifts = shifts.filter(
+      (s) =>
+        s.workplace_id === workplace.id &&
+        (s.roster_track ?? 'manager') === 'manager' &&
+        s.shift_date >= fromStr &&
+        s.shift_date <= toStr &&
+        s.status !== 'cancelled',
+    );
+    if (managerShifts.length === 0) {
+      toast.warning('No Manager Roster shifts in this week to copy');
+      return;
+    }
+    const existingTeam = shifts.filter(
+      (s) =>
+        s.workplace_id === workplace.id &&
+        s.roster_track === 'team' &&
+        s.shift_date >= fromStr &&
+        s.shift_date <= toStr,
+    );
+    for (const old of existingTeam) {
+      await db.shifts.delete(old.id);
+    }
+    const nowIso = new Date().toISOString();
+    for (const s of managerShifts) {
+      await db.shifts.put({
+        ...s,
+        id: crypto.randomUUID(),
+        roster_track: 'team',
+        updated_at: nowIso,
+      });
+    }
+    setRosterTrack('team');
+    toast.success(`Copied ${managerShifts.length} shifts to Team Roster — adjust timings freely`);
   };
 
   const handlePublishNotify = async () => {
@@ -222,7 +279,7 @@ export function RosterGrid({
     try {
       const fromStr = format(weekStart, 'yyyy-MM-dd');
       const toStr = format(addDays(weekStart, 6), 'yyyy-MM-dd');
-      const weekShifts = shifts
+      const weekShifts = trackShifts
         .filter(
           (s) =>
             s.workplace_id === workplace.id &&
@@ -321,7 +378,7 @@ export function RosterGrid({
 
   // Team Member personal roster view
   if (role === 'team_member') {
-    const myShifts = shifts
+    const myShifts = trackShifts
       .filter((s) => s.user_id === userId && s.status !== 'cancelled')
       .sort((a, b) => a.shift_date.localeCompare(b.shift_date));
 
@@ -391,9 +448,28 @@ export function RosterGrid({
         </Button>
       </div>
 
-      {/* Mode & Supervisor Quick Actions */}
-      <div className="flex items-center gap-2">
-        <div className="w-36 shrink-0">
+      {/* Supervisor Dual-Track Switch: Manager Roster vs Team Roster */}
+      {isSupervisor ? (
+        <div className="space-y-1.5">
+          <SegmentedControl
+            value={rosterTrack}
+            onChange={(v) => setRosterTrack(v as 'manager' | 'team')}
+            options={[
+              { value: 'manager', label: 'Manager Roster' },
+              { value: 'team', label: 'Team Roster' },
+            ]}
+          />
+          <p className="px-1 text-[10px] font-medium text-muted-foreground">
+            {rosterTrack === 'manager'
+              ? 'Visible to Workspace Managers · Copy to Team to customize staff timings'
+              : 'Visible to Team Members · Adjust individual timings without changing Manager Roster'}
+          </p>
+        </div>
+      ) : null}
+
+      {/* Mode & Supervisor Quick Actions (wraps cleanly, zero overflow) */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="w-32 shrink-0">
           <SegmentedControl
             value={viewMode}
             onChange={(v) => setViewMode(v as 'week' | 'day')}
@@ -403,18 +479,22 @@ export function RosterGrid({
             ]}
           />
         </div>
-        <div className="flex flex-1 gap-1.5 justify-end">
-          <Button size="sm" variant="outline" onClick={() => setExportOpen(true)}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button size="sm" variant="outline" className="h-8 px-2.5 text-xs" onClick={() => setExportOpen(true)}>
             <Download className="h-3.5 w-3.5" />
             Export
           </Button>
           {isSupervisor ? (
             <>
-              <Button size="sm" variant="outline" onClick={() => void handleCopyLastWeek()}>
+              <Button size="sm" variant="outline" className="h-8 px-2.5 text-xs" onClick={() => void handleCopyLastWeek()}>
                 <Copy className="h-3.5 w-3.5" />
-                Copy
+                Copy Wk
               </Button>
-              <Button size="sm" variant="soft" onClick={() => void handlePublishNotify()}>
+              <Button size="sm" variant="outline" className="h-8 px-2.5 text-xs" onClick={() => void handleCopyManagerToTeam()}>
+                <Copy className="h-3.5 w-3.5" />
+                Copy to Team
+              </Button>
+              <Button size="sm" variant="soft" className="h-8 px-2.5 text-xs" onClick={() => void handlePublishNotify()}>
                 <Send className="h-3.5 w-3.5" />
                 Publish
               </Button>
@@ -448,7 +528,7 @@ export function RosterGrid({
 
           <div className="space-y-2">
             {members.map((m) => {
-              const s = shifts.find(
+              const s = trackShifts.find(
                 (x) =>
                   x.user_id === m.id &&
                   x.shift_date === selectedDayStr &&
@@ -536,7 +616,7 @@ export function RosterGrid({
                     </td>
                     {days.map((d) => {
                       const dStr = format(d, 'yyyy-MM-dd');
-                      const s = shifts.find(
+                      const s = trackShifts.find(
                         (x) =>
                           x.user_id === m.id &&
                           x.shift_date === dStr &&

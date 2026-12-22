@@ -56,9 +56,9 @@ export function BottomNav({ role, unreadCount = 0 }: BottomNavProps) {
   return (
     <nav
       aria-label="Primary navigation"
-      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] border-t border-border/80 bg-card/95 backdrop-blur-xl dark:bg-black/95 safe-bottom"
+      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] border-t border-border/80 bg-card/95 backdrop-blur-xl dark:bg-black/95 md:hidden safe-bottom"
     >
-      <div className="relative flex w-full items-center justify-around px-1 py-1.5">
+      <div className="relative flex w-full items-center justify-around px-1 py-0.5">
         {tabs.map((tab) => {
           const active =
             pathname === tab.href ||
@@ -70,11 +70,11 @@ export function BottomNav({ role, unreadCount = 0 }: BottomNavProps) {
               <Link
                 key={tab.href}
                 href={tab.href}
-                className="relative -mt-5 flex flex-col items-center justify-center px-2"
+                className="relative -mt-4 flex flex-col items-center justify-center px-2"
               >
                 <div
                   className={cn(
-                    'flex h-12 w-12 items-center justify-center rounded-full border-2 shadow-md transition-transform active:scale-95',
+                    'flex h-11 w-11 items-center justify-center rounded-full border-2 shadow-md transition-transform active:scale-95',
                     active
                       ? 'border-primary bg-background text-primary'
                       : 'border-border bg-card text-muted-foreground',
@@ -98,7 +98,7 @@ export function BottomNav({ role, unreadCount = 0 }: BottomNavProps) {
             <Link
               key={tab.href}
               href={tab.href}
-              className="relative flex flex-1 flex-col items-center justify-center py-1.5 active:scale-95 transition-transform"
+              className="relative flex flex-1 flex-col items-center justify-center py-1 active:scale-95 transition-transform"
             >
               <div className="relative flex items-center justify-center">
                 <Icon

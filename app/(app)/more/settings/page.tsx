@@ -57,24 +57,24 @@ export default function SettingsPage() {
   };
 
   const handleWipeAllData = async () => {
-    if (!isSupervisor || wiping) return;
+    if (!isSupervisor || wiping || !session) return;
     setWiping(true);
     try {
       if (isOnline) {
         await fetch('/api/admin/wipe', { method: 'POST' }).catch(() => {});
-        await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
       }
-      await Promise.all(db.tables.map((t) => t.clear()));
+      // Wipe all workspaces, teams, groups, notifications, transactions, shifts, attendance, reports
+      await Promise.all([
+        ...db.tables.filter((t) => t.name !== 'profiles').map((t) => t.clear()),
+        db.profiles.where('id').notEqual(session.userId).delete(),
+      ]);
       if (typeof caches !== 'undefined') {
         const keys = await caches.keys();
         await Promise.all(keys.map((k) => caches.delete(k)));
       }
-      localStorage.removeItem('shiftpilot_session');
-      localStorage.removeItem('shiftpilot_last_phone');
-      localStorage.removeItem('shiftpilot_last_sync');
-      toast.success('All existing data has been wiped');
+      toast.success('All data wiped — only your supervisor profile & login remain');
       setWipeOpen(false);
-      router.replace('/login');
+      router.replace('/dashboard');
     } catch {
       toast.error('Failed to wipe all data');
     } finally {
@@ -188,7 +188,7 @@ export default function SettingsPage() {
           <DrawerHeader>
             <DrawerTitle className="text-danger">Delete All Existing Data?</DrawerTitle>
             <DrawerDescription>
-              This will completely wipe all workplaces, shifts, attendance records, tasks, notifications, reports, and local device cache. This action cannot be undone.
+              This will completely wipe all workplaces, teams, groups, shifts, attendance records, tasks, notifications, transactions, and reports — keeping only your supervisor login details and profile.
             </DrawerDescription>
           </DrawerHeader>
           <DrawerFooter>

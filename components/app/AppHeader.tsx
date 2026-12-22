@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { ArrowLeft, Bell } from 'lucide-react';
+import { ArrowLeft, Bell, Search } from 'lucide-react';
 import { SyncChip } from './SyncChip';
+import { openCommandSearch } from './CommandSearch';
 import { cn } from '@/lib/utils';
 
 interface AppHeaderProps {
@@ -60,6 +61,18 @@ export function AppHeader({
 
         <div className="flex shrink-0 items-center gap-2">
           {rightSlot}
+          <button
+            type="button"
+            onClick={openCommandSearch}
+            aria-label="Search (Cmd+K)"
+            className="flex h-10 items-center gap-1.5 rounded-2xl bg-muted px-2.5 text-muted-foreground transition hover:text-foreground active:scale-95 cursor-pointer"
+          >
+            <Search className="h-4 w-4" />
+            <span className="hidden md:inline text-xs font-semibold">Search</span>
+            <kbd className="hidden lg:inline rounded border border-border bg-background px-1 py-0.5 text-[10px] font-bold">
+              ⌘K
+            </kbd>
+          </button>
           <SyncChip />
           <Link
             href="/notifications"

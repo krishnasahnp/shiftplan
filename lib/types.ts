@@ -100,6 +100,7 @@ export interface Shift {
   break_minutes: number;
   source: ShiftSource;
   status: ShiftStatus;
+  roster_track?: 'manager' | 'team';
   note: string | null;
   updated_at: string;
   deleted_at?: string | null;

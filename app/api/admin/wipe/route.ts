@@ -23,9 +23,22 @@ export async function POST() {
       'workplace_members',
       'workplaces',
       'payroll_runs',
+      'push_tokens',
     ];
     for (const table of tables) {
       await admin.from(table).delete().eq('org_id', orgId);
+    }
+
+    // Delete all non-supervisor team members & their credentials, keeping only supervisor profile & login
+    const { data: nonSups } = await admin
+      .from('profiles')
+      .select('id')
+      .eq('org_id', orgId)
+      .neq('role', 'supervisor');
+    const nonSupIds = (nonSups ?? []).map((p) => p.id);
+    if (nonSupIds.length > 0) {
+      await admin.from('pin_credentials').delete().in('user_id', nonSupIds);
+      await admin.from('profiles').delete().in('id', nonSupIds);
     }
   }
 

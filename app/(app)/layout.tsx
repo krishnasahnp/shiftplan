@@ -13,6 +13,8 @@ import { BottomNav } from '@/components/app/BottomNav';
 import { OfflineBanner } from '@/components/app/OfflineBanner';
 import { InstallPrompt } from '@/components/app/InstallPrompt';
 import { NotificationPrompt } from '@/components/app/NotificationPrompt';
+import { AppSidebar } from '@/components/app/AppSidebar';
+import { CommandSearch } from '@/components/app/CommandSearch';
 import { LoadingSkeleton } from '@/components/app/LoadingSkeleton';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -106,14 +108,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     pathname.startsWith('/more/profile/change-pin');
 
   return (
-    <div className="relative flex flex-1 flex-col overflow-hidden bg-background">
-      <InstallPrompt triggerOnMount />
-      <NotificationPrompt />
-      <OfflineBanner />
-      <main className={`flex-1 overflow-y-auto no-scrollbar ${hideNav ? '' : 'pb-28'}`}>
-        {children}
-      </main>
-      {!hideNav ? <BottomNav role={session.role} unreadCount={unreadCount} /> : null}
+    <div className="relative flex flex-1 min-h-0 w-full overflow-hidden bg-background">
+      <AppSidebar role={session.role} fullName={session.fullName} unreadCount={unreadCount} />
+      <div className="relative flex flex-1 flex-col min-w-0 overflow-hidden">
+        <InstallPrompt triggerOnMount />
+        <NotificationPrompt />
+        <OfflineBanner />
+        <main className={`flex-1 overflow-y-auto no-scrollbar ${hideNav ? '' : 'pb-20 md:pb-6'}`}>
+          {children}
+        </main>
+        {!hideNav ? <BottomNav role={session.role} unreadCount={unreadCount} /> : null}
+        <CommandSearch role={session.role} />
+      </div>
     </div>
   );
 }
