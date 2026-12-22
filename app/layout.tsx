@@ -23,12 +23,12 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'ShiftPilot — Workforce, Attendance & Payroll',
-  applicationName: 'ShiftPilot',
+  title: 'ShiftPlan — Workforce, Attendance & Payroll',
+  applicationName: 'ShiftPlan',
   description: 'Mobile-first workforce management, geofenced attendance, rosters, and payroll.',
   appleWebApp: {
     capable: true,
-    title: 'ShiftPilot',
+    title: 'ShiftPlan',
     statusBarStyle: 'black-translucent',
   },
   formatDetection: {

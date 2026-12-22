@@ -42,6 +42,29 @@ export async function sendPushMulticast(
         priority: payload.priority ?? 'normal',
         tag: payload.id,
       },
+      android: {
+        priority: payload.priority === 'urgent' ? 'high' : 'normal',
+        notification: {
+          title: payload.title,
+          body: payload.body,
+          channelId: payload.priority === 'urgent' ? 'shiftplan_urgent' : 'shiftplan_default',
+        },
+      },
+      apns: {
+        headers: {
+          'apns-priority': payload.priority === 'urgent' ? '10' : '5',
+        },
+        payload: {
+          aps: {
+            alert: {
+              title: payload.title,
+              body: payload.body,
+            },
+            sound: 'default',
+            badge: 1,
+          },
+        },
+      },
       webpush: {
         headers: {
           Urgency: payload.priority === 'urgent' ? 'high' : 'normal',

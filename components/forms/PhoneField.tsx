@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import { parsePhoneNumberFromString, getCountryCallingCode, type CountryCode } from 'libphonenumber-js';
-import { ChevronDown, Search } from 'lucide-react';
+import { ChevronDown, ContactRound, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { cn } from '@/lib/utils';
@@ -19,10 +19,41 @@ const COUNTRIES: { code: CountryCode; name: string; flag: string }[] = [
   { code: 'NG', name: 'Nigeria', flag: '🇳🇬' },
 ];
 
+const TIMEZONE_TO_COUNTRY: Record<string, CountryCode> = {
+  'Europe/London': 'GB',
+  'Europe/Dublin': 'IE',
+  'Europe/Warsaw': 'PL',
+  'Europe/Bucharest': 'RO',
+  'Asia/Kolkata': 'IN',
+  'Asia/Calcutta': 'IN',
+  'Asia/Kathmandu': 'NP',
+  'Asia/Katmandu': 'NP',
+  'Asia/Karachi': 'PK',
+  'Asia/Dhaka': 'BD',
+  'Africa/Lagos': 'NG',
+};
+
+function detectDeviceCountry(fallback: CountryCode): CountryCode {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz && TIMEZONE_TO_COUNTRY[tz]) return TIMEZONE_TO_COUNTRY[tz];
+    if (tz?.startsWith('America/')) return 'US';
+
+    const lang = navigator.language || '';
+    const region = lang.split('-')[1]?.toUpperCase() as CountryCode | undefined;
+    if (region && COUNTRIES.some((c) => c.code === region)) return region;
+  } catch {
+    // ignore
+  }
+  return fallback;
+}
+
 interface PhoneFieldProps {
   value: string;
   onChange: (e164: string) => void;
   defaultCountry?: CountryCode;
+  autoDetectCountry?: boolean;
   disabled?: boolean;
   error?: string;
   id?: string;
@@ -32,6 +63,7 @@ export function PhoneField({
   value,
   onChange,
   defaultCountry = 'GB',
+  autoDetectCountry = true,
   disabled,
   error,
   id,
@@ -39,11 +71,21 @@ export function PhoneField({
   const [country, setCountry] = React.useState<CountryCode>(defaultCountry);
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
+  const [canPickContact, setCanPickContact] = React.useState(false);
   const [raw, setRaw] = React.useState(() => {
     if (!value) return '';
     const parsed = parsePhoneNumberFromString(value, defaultCountry);
     return parsed ? parsed.formatNational() : value;
   });
+
+  React.useEffect(() => {
+    if (autoDetectCountry && !value) {
+      setCountry(detectDeviceCountry(defaultCountry));
+    }
+    if (typeof navigator !== 'undefined' && 'contacts' in navigator && 'ContactsManager' in window) {
+      setCanPickContact(true);
+    }
+  }, [autoDetectCountry, defaultCountry, value]);
 
   React.useEffect(() => {
     if (!value) {
@@ -73,6 +115,19 @@ export function PhoneField({
     }
   };
 
+  const pickDeviceContact = async () => {
+    try {
+      const nav = navigator as Navigator & {
+        contacts?: { select: (props: string[], opts?: { multiple?: boolean }) => Promise<Array<{ tel?: string[] }>> };
+      };
+      const picked = await nav.contacts?.select(['tel'], { multiple: false });
+      const tel = picked?.[0]?.tel?.[0];
+      if (tel) handleInput(tel);
+    } catch {
+      // user cancelled or unsupported
+    }
+  };
+
   const filtered = COUNTRIES.filter(
     (c) =>
       c.name.toLowerCase().includes(query.toLowerCase()) ||
@@ -92,17 +147,31 @@ export function PhoneField({
           <span className="tabular-nums text-muted-foreground">{dialCode}</span>
           <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
         </button>
-        <Input
-          id={id}
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          disabled={disabled}
-          value={raw}
-          onChange={(e) => handleInput(e.target.value)}
-          placeholder="07700 900123"
-          className={cn(error && 'border-danger focus-visible:ring-danger')}
-        />
+        <div className="relative flex-1">
+          <Input
+            id={id}
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            disabled={disabled}
+            value={raw}
+            onChange={(e) => handleInput(e.target.value)}
+            placeholder="Mobile number"
+            className={cn(canPickContact && 'pr-11', error && 'border-danger focus-visible:ring-danger')}
+          />
+          {canPickContact ? (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={pickDeviceContact}
+              title="Pick number from device"
+              aria-label="Pick number from device"
+              className="absolute right-2 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+            >
+              <ContactRound className="h-4 w-4" />
+            </button>
+          ) : null}
+        </div>
       </div>
       {error ? <p className="text-xs font-medium text-danger">{error}</p> : null}
 

@@ -21,6 +21,7 @@ export function InstallPrompt({ triggerOnMount = false }: { triggerOnMount?: boo
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [open, setOpen] = useState(false);
   const [isIos, setIsIos] = useState(false);
+  const [isIosSafari, setIsIosSafari] = useState(false);
   const [isMobileBrowser, setIsMobileBrowser] = useState(false);
   const [isStandalone, setIsStandalone] = useState(true);
   const { installSnoozedUntil, snoozeInstall } = useUiStore();
@@ -37,6 +38,8 @@ export function InstallPrompt({ triggerOnMount = false }: { triggerOnMount?: boo
       /iPad|iPhone|iPod/.test(ua) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     setIsIos(ios);
+    const iosSafari = ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+    setIsIosSafari(iosSafari);
 
     const mobile =
       ios || /Android|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua) || window.innerWidth <= 768;
@@ -76,7 +79,7 @@ export function InstallPrompt({ triggerOnMount = false }: { triggerOnMount?: boo
               <Smartphone className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <p className="truncate text-xs font-bold">Install ShiftPilot App</p>
+              <p className="truncate text-xs font-bold">Install ShiftPlan App</p>
               <p className="truncate text-[10px] text-white/80">
                 Offline access &amp; lock-screen alerts
               </p>
@@ -109,20 +112,25 @@ export function InstallPrompt({ triggerOnMount = false }: { triggerOnMount?: boo
             <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-white">
               <Smartphone className="h-6 w-6" />
             </div>
-            <DrawerTitle>Install ShiftPilot</DrawerTitle>
+            <DrawerTitle>Install ShiftPlan</DrawerTitle>
             <DrawerDescription>
-              Add ShiftPilot to your Home Screen for full-screen access, offline check-ins, and instant push alerts.
+              Add ShiftPlan to your Home Screen for full-screen access, offline check-ins, and instant push alerts.
             </DrawerDescription>
           </DrawerHeader>
 
           {isIos ? (
             <div className="my-3 space-y-3 rounded-2xl bg-muted p-4 text-sm">
+              {!isIosSafari ? (
+                <p className="text-xs font-semibold text-primary">
+                  On iPhone/iPad, tap the Share button or open this page in Safari to add to Home Screen:
+                </p>
+              ) : null}
               <div className="flex items-center gap-3">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
                   1
                 </span>
                 <span className="flex items-center gap-1.5 font-medium">
-                  Tap <Share className="inline h-4 w-4 text-primary" /> <strong>Share</strong> in Safari&apos;s toolbar
+                  Tap <Share className="inline h-4 w-4 text-primary" /> <strong>Share</strong> in {isIosSafari ? "Safari's toolbar" : 'your browser bar'}
                 </span>
               </div>
               <div className="flex items-center gap-3">

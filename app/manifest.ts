@@ -3,8 +3,8 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/?source=pwa',
-    name: 'ShiftPilot',
-    short_name: 'ShiftPilot',
+    name: 'ShiftPlan',
+    short_name: 'ShiftPlan',
     description: 'Rosters, geofenced attendance, and payroll for your teams',
     start_url: '/dashboard?source=pwa',
     scope: '/',
