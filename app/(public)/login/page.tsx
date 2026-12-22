@@ -94,9 +94,9 @@ function LoginInner() {
   };
 
   return (
-    <div className="relative flex flex-1 flex-col overflow-y-auto bg-gradient-to-b from-[#020b1f] via-[#00317a] to-background no-scrollbar">
+    <div className="relative flex flex-1 flex-col overflow-y-auto bg-[#004aad] dark:bg-black no-scrollbar">
       {/* Creative Brand Hero */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-[#020b1f] via-[#003482] to-[#0055c4] px-6 pb-12 pt-10 text-white rounded-b-[32px] safe-top">
+      <div className="relative overflow-hidden bg-gradient-to-br from-[#003b8e] via-[#004aad] to-[#1d6ce0] dark:from-black dark:via-[#050a18] dark:to-[#001a4d] px-6 pb-12 pt-10 text-white rounded-b-[32px] safe-top">
         <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-sky-400/20 blur-3xl" />
         <div className="pointer-events-none absolute -left-10 bottom-0 h-32 w-32 rounded-full bg-indigo-400/20 blur-2xl" />
         <div
@@ -173,7 +173,14 @@ function LoginInner() {
         >
           <div className="space-y-2">
             <Label htmlFor="login-phone">Mobile Number</Label>
-            <PhoneField id="login-phone" value={phone} onChange={setPhone} disabled={loading} />
+            <PhoneField
+              id="login-phone"
+              value={phone}
+              onChange={setPhone}
+              defaultCountry="GB"
+              autoDetectCountry={false}
+              disabled={loading}
+            />
           </div>
 
           <div className="space-y-2">

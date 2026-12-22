@@ -9,14 +9,16 @@ import { SplashOverlay } from './SplashOverlay';
 function ThemeMetaSync() {
   const { resolvedTheme } = useTheme();
   React.useEffect(() => {
-    const color = resolvedTheme === 'dark' ? '#000000' : '#ffffff';
-    let meta = document.querySelector('meta[name="theme-color"]');
-    if (!meta) {
-      meta = document.createElement('meta');
+    const color = resolvedTheme === 'dark' ? '#000000' : '#004aad';
+    const metas = document.querySelectorAll('meta[name="theme-color"]');
+    if (metas.length === 0) {
+      const meta = document.createElement('meta');
       meta.setAttribute('name', 'theme-color');
+      meta.setAttribute('content', color);
       document.head.appendChild(meta);
+    } else {
+      metas.forEach((m) => m.setAttribute('content', color));
     }
-    meta.setAttribute('content', color);
   }, [resolvedTheme]);
   return null;
 }
