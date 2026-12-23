@@ -12,15 +12,15 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
       showOutsideDays={showOutsideDays}
       className={cn('p-2', className)}
       classNames={{
-        months: 'flex flex-col space-y-4',
-        month: 'space-y-4',
-        month_caption: 'flex justify-center pt-1 relative items-center',
+        months: 'relative flex flex-col space-y-3',
+        month: 'space-y-3',
+        month_caption: 'flex h-9 justify-center items-center',
         caption_label: 'text-base font-bold',
-        nav: 'space-x-1 flex items-center',
+        nav: 'pointer-events-none absolute inset-x-0 top-2 z-10 mx-auto flex w-[240px] items-center justify-between',
         button_previous:
-          'h-9 w-9 bg-muted rounded-xl flex items-center justify-center hover:bg-primary-soft hover:text-primary absolute left-1',
+          'pointer-events-auto h-8 w-8 bg-muted rounded-full flex items-center justify-center hover:bg-primary-soft hover:text-primary active:scale-95 cursor-pointer',
         button_next:
-          'h-9 w-9 bg-muted rounded-xl flex items-center justify-center hover:bg-primary-soft hover:text-primary absolute right-1',
+          'pointer-events-auto h-8 w-8 bg-muted rounded-full flex items-center justify-center hover:bg-primary-soft hover:text-primary active:scale-95 cursor-pointer',
         month_grid: 'w-full border-collapse space-y-1',
         weekdays: 'flex justify-between',
         weekday: 'text-muted-foreground rounded-md w-10 font-semibold text-xs text-center',
