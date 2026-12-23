@@ -49,6 +49,7 @@ import {
   type ShareLoginPayload,
 } from '@/components/features/ShareLoginDrawer';
 import { RosterGrid } from '@/components/features/roster/RosterGrid';
+import { DayKanban } from '@/components/features/roster/DayKanban';
 import { InteractiveMap } from '@/components/maps/InteractiveMap';
 import { ReportExportPanel } from '@/components/features/reports/ReportExportPanel';
 import type { Profile } from '@/lib/types';
@@ -346,15 +347,16 @@ function WorkplaceDetailInner() {
             />
           </TabsContent>
 
-          <TabsContent value="tasks" className="space-y-2">
-            {tasks.map((t) => (
-              <Card key={t.id}>
-                <CardContent className="flex items-center justify-between p-4">
-                  <p className="text-sm font-bold">{t.title}</p>
-                  <Badge variant="secondary">{t.status}</Badge>
-                </CardContent>
-              </Card>
-            ))}
+          <TabsContent value="tasks" className="space-y-3">
+            <DayKanban
+              role={session?.role ?? 'team_member'}
+              userId={session?.userId ?? ''}
+              orgId={session?.orgId ?? workplace.org_id}
+              workplace={workplace}
+              members={assignedMembers as Profile[]}
+              tasks={tasks}
+              attendance={attendance}
+            />
           </TabsContent>
 
           <TabsContent value="reports" className="space-y-3">
