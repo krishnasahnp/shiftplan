@@ -2,7 +2,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Building2, MapPin, Plus, ChevronRight } from 'lucide-react';
+import { Building2, MapPin, Plus, ChevronRight, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { db } from '@/lib/db/dexie';
 import { enqueueOp } from '@/lib/sync/engine';
@@ -33,6 +33,7 @@ export default function WorkplacesPage() {
   const { session } = useClientSession();
   const isSupervisor = session?.role === 'supervisor';
   const [open, setOpen] = React.useState(false);
+  const [deleteTarget, setDeleteTarget] = React.useState<{ id: string; name: string } | null>(null);
   const [shareData, setShareData] = React.useState<ShareLoginPayload | null>(null);
   const [shareOpen, setShareOpen] = React.useState(false);
 
@@ -107,6 +108,20 @@ export default function WorkplacesPage() {
     toast.success('Workplace created');
   };
 
+  const handleDeleteWorkplace = async () => {
+    if (!deleteTarget || !isSupervisor) return;
+    const wid = deleteTarget.id;
+    await Promise.all([
+      db.workplaces.delete(wid),
+      db.workplace_members.where('workplace_id').equals(wid).delete(),
+      db.shifts.where('workplace_id').equals(wid).delete(),
+      db.tasks.where('workplace_id').equals(wid).delete(),
+    ]);
+    void enqueueOp('workplace.delete', { id: wid });
+    toast.success(`Deleted ${deleteTarget.name}`);
+    setDeleteTarget(null);
+  };
+
   return (
     <div>
       <AppHeader
@@ -126,7 +141,21 @@ export default function WorkplacesPage() {
       <div className="space-y-3 p-4">
         {visibleWorkplaces.map((w) => {
           const count = wpMembers.filter((m) => m.workplace_id === w.id).length;
-          return (
+          const handleDeleteWorkplace = async () => {
+    if (!deleteTarget || !isSupervisor) return;
+    const wid = deleteTarget.id;
+    await Promise.all([
+      db.workplaces.delete(wid),
+      db.workplace_members.where('workplace_id').equals(wid).delete(),
+      db.shifts.where('workplace_id').equals(wid).delete(),
+      db.tasks.where('workplace_id').equals(wid).delete(),
+    ]);
+    void enqueueOp('workplace.delete', { id: wid });
+    toast.success(`Deleted ${deleteTarget.name}`);
+    setDeleteTarget(null);
+  };
+
+  return (
             <Link key={w.id} href={`/more/workplaces/view?id=${w.id}`} className="block">
               <Card className="transition-transform active:scale-[0.99]">
                 <CardContent className="flex items-center justify-between gap-3 p-4">
@@ -151,13 +180,51 @@ export default function WorkplacesPage() {
                       </div>
                     </div>
                   </div>
-                  <ChevronRight className="h-5 w-5 text-muted-foreground shrink-0" />
+                  <div className="flex items-center gap-2 shrink-0">
+                    {isSupervisor ? (
+                      <button
+                        type="button"
+                        aria-label={`Delete ${w.name}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setDeleteTarget({ id: w.id, name: w.name });
+                        }}
+                        className="flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-danger/10 hover:text-danger transition cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    ) : null}
+                    <ChevronRight className="h-5 w-5 text-muted-foreground shrink-0" />
+                  </div>
                 </CardContent>
               </Card>
             </Link>
           );
         })}
       </div>
+
+      <Drawer open={Boolean(deleteTarget)} onOpenChange={(v) => !v && setDeleteTarget(null)}>
+        <DrawerContent className="h-auto max-h-[45dvh]">
+          <DrawerHeader>
+            <DrawerTitle className="text-danger">Delete {deleteTarget?.name}?</DrawerTitle>
+          </DrawerHeader>
+          <p className="text-sm text-muted-foreground">
+            This will permanently remove this workplace and its shifts and tasks from the database.
+          </p>
+          <DrawerFooter>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+                Cancel
+              </Button>
+              <Button variant="destructive" onClick={() => void handleDeleteWorkplace()}>
+                <Trash2 className="h-4 w-4" />
+                Delete Site
+              </Button>
+            </div>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
 
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent>

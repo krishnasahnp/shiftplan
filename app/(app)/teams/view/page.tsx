@@ -20,6 +20,7 @@ import {
   AlertTriangle,
   Receipt,
   Send,
+  Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { playAlertSound } from '@/lib/sound';
@@ -186,6 +187,18 @@ function MemberDetailInner() {
     window.dispatchEvent(new CustomEvent('sp-impersonation-changed'));
     toast.success(`Now viewing as ${member.full_name}`);
     router.replace('/dashboard');
+  };
+
+  const handleDeleteMember = async () => {
+    if (!isSupervisor || member.role === 'supervisor') return;
+    await Promise.all([
+      db.profiles.delete(member.id),
+      db.workplace_members.where('user_id').equals(member.id).delete(),
+      db.shifts.where('user_id').equals(member.id).delete(),
+    ]);
+    void enqueueOp('profile.delete', { id: member.id });
+    toast.success(`Removed ${member.full_name}`);
+    router.replace('/teams');
   };
 
   const handleToggleSuspend = async () => {
@@ -471,6 +484,17 @@ function MemberDetailInner() {
                   </>
                 )}
               </Button>
+              {member.role !== 'supervisor' ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-danger border-danger/30"
+                  onClick={() => void handleDeleteMember()}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete
+                </Button>
+              ) : null}
             </>
           ) : null}
         </div>

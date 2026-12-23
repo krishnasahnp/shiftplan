@@ -43,11 +43,32 @@ export async function POST(req: Request) {
           await admin
             .from('workplaces')
             .upsert({ ...p, org_id: session.orgId }, { onConflict: 'id' });
+        } else if (op.type === 'workplace.delete') {
+          if (session.role === 'supervisor') {
+            const { id } = op.payload as { id: string };
+            await admin.from('workplaces').delete().eq('id', id).eq('org_id', session.orgId);
+          }
         } else if (op.type === 'group.upsert') {
           const p = op.payload;
           await admin
             .from('groups')
             .upsert({ ...p, org_id: session.orgId }, { onConflict: 'id' });
+        } else if (op.type === 'group.delete') {
+          if (session.role === 'supervisor') {
+            const { id } = op.payload as { id: string };
+            await admin.from('groups').delete().eq('id', id).eq('org_id', session.orgId);
+          }
+        } else if (op.type === 'profile.delete') {
+          if (session.role === 'supervisor') {
+            const { id } = op.payload as { id: string };
+            await admin.from('pin_credentials').delete().eq('user_id', id);
+            await admin
+              .from('profiles')
+              .delete()
+              .eq('id', id)
+              .eq('org_id', session.orgId)
+              .neq('role', 'supervisor');
+          }
         } else if (op.type === 'workplace_member.upsert') {
           const { workplace_id, user_id } = op.payload as { workplace_id: string; user_id: string };
           await admin
