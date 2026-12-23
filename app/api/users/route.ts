@@ -18,6 +18,7 @@ const CreateUserSchema = z.object({
   phone: z.string().min(6),
   email: z.string().email().optional().or(z.literal('')),
   role: z.enum(['workplace_manager', 'team_member']),
+  gender: z.enum(['male', 'female', 'other']).optional(),
   pin: z.string().regex(/^\d{4}$/).optional(),
   workplaceIds: z.array(z.string()).default([]),
   hoursPerDay: z.number().min(0).max(24).optional(),

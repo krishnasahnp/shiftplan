@@ -39,6 +39,7 @@ export interface Profile {
   phone_e164: string;
   email: string | null;
   avatar_path: string | null;
+  gender?: 'male' | 'female' | 'other' | null;
   timezone: string | null;
   theme: ThemePref;
   must_change_pin: boolean;

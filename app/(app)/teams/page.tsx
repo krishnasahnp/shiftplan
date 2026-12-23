@@ -18,6 +18,7 @@ import { db } from '@/lib/db/dexie';
 import { enqueueOp } from '@/lib/sync/engine';
 import { useClientSession } from '@/lib/auth/use-session';
 import { AppHeader } from '@/components/app/AppHeader';
+import { PersonAvatar } from '@/components/app/PersonAvatar';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -53,6 +54,7 @@ export default function TeamsPage() {
 
   // Add Member form state
   const [fullName, setFullName] = React.useState('');
+  const [gender, setGender] = React.useState<'male' | 'female'>('male');
   const [phone, setPhone] = React.useState('+44');
   const [email, setEmail] = React.useState('');
   const [wpIds, setWpIds] = React.useState<string[]>([]);
@@ -114,6 +116,7 @@ export default function TeamsPage() {
           phone,
           email,
           role: 'team_member',
+          gender,
           workplaceIds: wpIds,
           hoursPerDay: hoursDay,
           hoursPerWeek: hoursWeek,
@@ -136,6 +139,7 @@ export default function TeamsPage() {
         phone_e164: data.phoneE164,
         email: email || null,
         avatar_path: null,
+        gender,
         timezone: 'Europe/London',
         theme: 'system',
         must_change_pin: true,
@@ -268,15 +272,11 @@ export default function TeamsPage() {
                       href={`/teams/view?id=${m.id}`}
                       className="flex min-w-0 flex-1 items-center gap-3"
                     >
-                      <Avatar className={`h-11 w-11 shrink-0 ${ringCls}`}>
-                        <AvatarFallback>
-                          {m.full_name
-                            .split(' ')
-                            .map((n) => n[0])
-                            .join('')
-                            .slice(0, 2)}
-                        </AvatarFallback>
-                      </Avatar>
+                      <PersonAvatar
+                        name={m.full_name}
+                        gender={m.gender}
+                        className={`h-11 w-11 ${ringCls}`}
+                      />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <p className="truncate text-sm font-bold">{m.full_name}</p>
@@ -383,6 +383,18 @@ export default function TeamsPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="e.g. Jordan Taylor"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Avatar / Gender</Label>
+              <SegmentedControl
+                value={gender}
+                onChange={(v) => setGender(v as 'male' | 'female')}
+                options={[
+                  { value: 'male', label: 'Male' },
+                  { value: 'female', label: 'Female' },
+                ]}
               />
             </div>
 

@@ -28,6 +28,7 @@ import { db } from '@/lib/db/dexie';
 import { enqueueOp } from '@/lib/sync/engine';
 import { useClientSession } from '@/lib/auth/use-session';
 import { AppHeader } from '@/components/app/AppHeader';
+import { PersonAvatar } from '@/components/app/PersonAvatar';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -389,23 +390,17 @@ function MemberDetailInner() {
         {/* Profile & Status Card */}
         <Card className="rounded-2xl">
           <CardContent className="p-4 flex items-center gap-3.5">
-            <Avatar
-              className={`h-14 w-14 text-lg ring-2 ring-offset-2 ring-offset-background ${
+            <PersonAvatar
+              name={member.full_name}
+              gender={member.gender}
+              className={`h-14 w-14 ring-2 ring-offset-2 ring-offset-background ${
                 !member.is_active
                   ? 'ring-danger'
                   : openAtt
                     ? 'ring-emerald-500'
                     : 'ring-primary/40'
               }`}
-            >
-              <AvatarFallback>
-                {member.full_name
-                  .split(' ')
-                  .map((n) => n[0])
-                  .join('')
-                  .slice(0, 2)}
-              </AvatarFallback>
-            </Avatar>
+            />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-bold truncate">{member.full_name}</h2>
