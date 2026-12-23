@@ -37,7 +37,7 @@ const DrawerContent = React.forwardRef<
     <DrawerPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed inset-x-0 bottom-0 z-50 mx-auto flex h-dvh max-h-dvh w-full max-w-[480px] flex-col rounded-t-[24px] border border-border bg-card text-foreground shadow-2xl outline-none safe-top',
+        'fixed inset-x-0 bottom-0 z-50 mx-auto flex h-[92dvh] max-h-[92dvh] sm:h-auto sm:max-h-[88dvh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[24px] border border-border bg-card text-foreground shadow-2xl outline-none',
         className,
       )}
       {...props}
@@ -49,7 +49,7 @@ const DrawerContent = React.forwardRef<
       >
         <X className="h-4 w-4" />
       </DrawerPrimitive.Close>
-      <div className="flex flex-1 flex-col overflow-y-auto px-5 no-scrollbar">{children}</div>
+      <div className="flex flex-1 min-h-0 flex-col overflow-y-auto px-5 no-scrollbar">{children}</div>
     </DrawerPrimitive.Content>
   </DrawerPortal>
 ));
